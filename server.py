@@ -137,6 +137,10 @@ def build_daily_history(
 
     # Reconstruct missed-heartbeat intervals, including outages followed by recovery.
     bot_offline_days: set[date] = set()
+    if latest is not None and int(latest["reported_at"]) + HEARTBEAT_TIMEOUT < start_ts:
+        bot_offline_days.update(
+            first_day + timedelta(days=offset) for offset in range(30)
+        )
     for index, row in enumerate(rows):
         interval_start = int(row["reported_at"]) + HEARTBEAT_TIMEOUT
         interval_end = (
@@ -182,6 +186,10 @@ def calculate_uptime(
         (start, now),
     ).fetchall()
     if not rows:
+        if component == "bot":
+            latest = latest_report(db)
+            if latest is not None and int(latest["reported_at"]) + HEARTBEAT_TIMEOUT < start:
+                return 0.0, 100.0
         return None, 0.0
 
     available_seconds = 0.0
@@ -242,7 +250,14 @@ async def report(request: web.Request) -> web.Response:
                 components["database"],
             ),
         )
-        db.execute("DELETE FROM reports WHERE reported_at < ?", (stamp - 35 * 86400,))
+        db.execute(
+            """DELETE FROM reports
+               WHERE reported_at < ?
+                 AND id != (
+                     SELECT id FROM reports ORDER BY reported_at DESC, id DESC LIMIT 1
+                 )""",
+            (stamp - 35 * 86400,),
+        )
     return web.json_response({"accepted": True})
 
 
