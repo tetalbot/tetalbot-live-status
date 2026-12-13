@@ -89,6 +89,23 @@ class StatusServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(history["bot"][-1], "offline")
         self.assertEqual(history["gemini"][-1], "operational")
 
+
+    async def test_stopped_bot_remains_offline_across_full_history_window(self):
+        now = server.now_ts()
+        with server.database() as db:
+            db.execute(
+                """INSERT INTO reports
+                (reported_at, bot, operational, discord, gemini, database_status)
+                VALUES (?, 'operational', 'operational', 'operational', 'operational', 'operational')""",
+                (now - 40 * 86400,),
+            )
+            latest = server.latest_report(db)
+            history = server.build_daily_history(db, now, latest)
+            uptime, coverage = server.calculate_uptime(db, "bot", now)
+        self.assertTrue(all(value == "offline" for value in history["bot"]))
+        self.assertEqual(uptime, 0.0)
+        self.assertEqual(coverage, 100.0)
+
     async def test_unknown_component_report_is_accepted_as_no_data(self):
         headers = {"Authorization": "Bearer test-secret"}
         payload = {"components": {
