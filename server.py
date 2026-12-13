@@ -120,6 +120,28 @@ def build_daily_history(
         for name, value in components_from_row(row).items():
             day[name].append(value)
 
+    # Reconstruct missed-heartbeat intervals, including outages followed by recovery.
+    bot_offline_days: set[date] = set()
+    for index, row in enumerate(rows):
+        interval_start = int(row["reported_at"]) + HEARTBEAT_TIMEOUT
+        interval_end = (
+            int(rows[index + 1]["reported_at"])
+            if index + 1 < len(rows)
+            else now
+        )
+        if interval_end <= interval_start:
+            continue
+        first_offline_day = datetime.fromtimestamp(
+            interval_start, timezone.utc
+        ).date()
+        last_offline_day = datetime.fromtimestamp(
+            interval_end, timezone.utc
+        ).date()
+        day = first_offline_day
+        while day <= last_offline_day:
+            bot_offline_days.add(day)
+            day += timedelta(days=1)
+
     history = {name: [] for name in COMPONENTS}
     for offset in range(30):
         current_day = first_day + timedelta(days=offset)
@@ -127,13 +149,8 @@ def build_daily_history(
         day_data = by_day.get(key, {})
         for name in COMPONENTS:
             value = worst(day_data.get(name, []))
-            if name == "bot" and latest is not None:
-                last_at = int(latest["reported_at"])
-                offline_from = datetime.fromtimestamp(
-                    last_at + HEARTBEAT_TIMEOUT, timezone.utc
-                ).date()
-                if now - last_at > HEARTBEAT_TIMEOUT and current_day >= offline_from:
-                    value = "offline" if value is None else worst([value, "offline"])
+            if name == "bot" and current_day in bot_offline_days:
+                value = "offline" if value is None else worst([value, "offline"])
             history[name].append(value)
     return history
 
