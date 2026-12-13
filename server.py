@@ -6,6 +6,7 @@ import os
 import secrets
 import sqlite3
 import time
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -49,8 +50,21 @@ def connect() -> sqlite3.Connection:
     return db
 
 
+@contextmanager
+def database():
+    db = connect()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def init_db() -> None:
-    with connect() as db:
+    with database() as db:
         db.execute(
             """
             CREATE TABLE IF NOT EXISTS reports (
