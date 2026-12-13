@@ -27,7 +27,7 @@
     .component-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
     .component-name{font-weight:650;font-size:15px}
     .state{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap}
-    .dot{width:8px;height:8px;border-radius:50%;background:var(--gray)}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--gray)}.dot.offline{border-radius:2px!important;background:var(--offline)!important;border:1px solid #aeb0b6}
     .history{height:28px;display:flex;align-items:stretch;gap:3px}
     .bar{flex:1;min-width:2px;border-radius:3px;background:#41434a;opacity:.95;position:relative}
     .bar:hover{opacity:1;transform:scaleY(1.12)}
@@ -79,7 +79,7 @@ function render(data){
  $("overall-title").textContent=overall==="operational"?"All Systems Operational":overall==="irrelevant"?"Minor Service Issues":overall==="bad"?"Some Systems Degraded":overall==="critical"?"Major Service Disruption":overall==="offline"?"TetalBot Offline":"Waiting for first report";
  $("overall-description").textContent=overall==="operational"?"All monitored components are operating normally.":overall==="irrelevant"?"A minor issue has been detected. Core services remain available.":overall==="bad"?"One or more components are experiencing degraded performance.":overall==="critical"?"One or more components are currently unavailable.":overall==="offline"?"The TetalBot process is not responding.":"No monitoring data has been published yet.";
  $("overall-dot").style.background=COLORS[overall]||COLORS.unknown;
- $("overall-dot").style.border=overall==="offline"?"1px solid #aeb0b6":"none";
+ $("overall-dot").style.border=overall==="offline"?"1px solid #aeb0b6":"none";\n $("overall-dot").style.borderRadius=overall==="offline"?"3px":"50%";
  $("overall-dot").style.boxShadow="0 0 0 5px rgba(130,135,145,.12)";
  $("range").textContent=data.range?dateLabel(data.range.start)+" – "+dateLabel(data.range.end):"Past 30 days";
  $("updated").textContent=data.updated_at?"Last report "+new Date(data.updated_at*1000).toLocaleTimeString():"Waiting for first report";
@@ -91,7 +91,7 @@ function render(data){
   const top=document.createElement("div");top.className="component-top";
   const title=document.createElement("div");title.className="component-name";title.textContent=name;
   const state=document.createElement("div");state.className="state";
-  const dot=document.createElement("i");dot.className="dot";dot.style.background=COLORS[status]||COLORS.unknown;dot.style.border=status==="offline"?"1px solid #aeb0b6":"none";
+  const dot=document.createElement("i");dot.className="dot"+(status==="offline"?" offline":"");dot.style.background=COLORS[status]||COLORS.unknown;dot.style.border=status==="offline"?"1px solid #aeb0b6":"none";dot.style.borderRadius=status==="offline"?"2px":"50%";
   const label=document.createElement("span");label.textContent=item.label||(LABELS[status]||"No data");
   state.append(dot,label);top.append(title,state);
   const bars=document.createElement("div");bars.className="history";bars.setAttribute("aria-label","30-day status history for "+name);
