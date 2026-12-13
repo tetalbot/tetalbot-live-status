@@ -7,7 +7,7 @@
   <meta name="description" content="Live operational status for TetalBot services.">
   <title>TetalBot Status</title>
   <style>
-    :root{color-scheme:dark;--bg:#111214;--panel:#1a1c1f;--panel2:#202226;--line:#303238;--text:#f2f3f5;--muted:#a5a7ad;--green:#23a559;--yellow:#e0ad35;--orange:#e88735;--red:#e34b4b;--gray:#747780;--accent:#5865f2}
+    :root{color-scheme:dark;--bg:#111214;--panel:#1a1c1f;--panel2:#202226;--line:#303238;--text:#f2f3f5;--muted:#a5a7ad;--green:#23a559;--yellow:#e0ad35;--orange:#e88735;--red:#e34b4b;--gray:#747780;--offline:#090a0c;--accent:#5865f2}
     *{box-sizing:border-box}
     body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     .wrap{width:min(900px,calc(100% - 32px));margin:54px auto 42px}
@@ -31,12 +31,12 @@
     .history{height:28px;display:flex;align-items:stretch;gap:3px}
     .bar{flex:1;min-width:2px;border-radius:3px;background:#41434a;opacity:.95;position:relative}
     .bar:hover{opacity:1;transform:scaleY(1.12)}
-    .bar.operational{background:var(--green)}.bar.irrelevant{background:var(--yellow)}.bar.bad{background:var(--orange)}.bar.critical{background:var(--red)}.bar.offline{background:#777b84}.bar.unknown{background:#36383e}
+    .bar.operational{background:var(--green)}.bar.irrelevant{background:var(--yellow)}.bar.bad{background:var(--orange)}.bar.critical{background:var(--red)}.bar.offline{background:var(--offline);border:1px solid #686b73}.bar.unknown{background:#36383e}
     .stats{display:flex;justify-content:space-between;gap:12px;margin-top:12px;color:var(--muted);font-size:11px}
     .stats strong{color:var(--text);font-size:12px;font-weight:650}
     .legend{display:flex;flex-wrap:wrap;gap:15px;margin-top:22px;color:var(--muted);font-size:11px}
     .legend span{display:inline-flex;align-items:center;gap:6px}
-    .legend i{width:7px;height:7px;border-radius:2px;display:inline-block}
+    .legend i{width:7px;height:7px;border-radius:2px;display:inline-block}.legend i.offline{background:var(--offline);border:1px solid #8a8d95}
     footer{border-top:1px solid var(--line);margin-top:30px;padding-top:17px;display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
     .error{color:#f18a8a}
     @media(max-width:560px){.wrap{margin-top:28px}.banner{padding:19px}.component{padding:16px}.stats{font-size:10px}.history{gap:2px;height:23px}header{align-items:flex-start;flex-direction:column;gap:6px}}
@@ -61,7 +61,7 @@
       <span><i style="background:var(--yellow)"></i>Irrelevant</span>
       <span><i style="background:var(--orange)"></i>Bad</span>
       <span><i style="background:var(--red)"></i>Critical</span>
-      <span><i style="background:#777b84"></i>Offline</span>
+      <span><i class="offline"></i>Offline</span>
       <span><i style="background:#36383e"></i>No data</span>
     </div>
     <footer><span>TetalBot service monitoring</span><span>Updates automatically every 60 seconds</span></footer>
@@ -70,7 +70,7 @@
 const ORDER=[["bot","Bot Status"],["operational","Operational Status"],["discord","Discord API"],["gemini","Gemini API"],["database","Database Status"]];
 const LABELS={operational:"Operational",irrelevant:"Irrelevant",bad:"Bad",critical:"Critical",offline:"Offline"};
 const RANK={operational:0,irrelevant:1,bad:2,critical:3,offline:4};
-const COLORS={operational:"var(--green)",irrelevant:"var(--yellow)",bad:"var(--orange)",critical:"var(--red)",offline:"#777b84",unknown:"var(--gray)"};
+const COLORS={operational:"var(--green)",irrelevant:"var(--yellow)",bad:"var(--orange)",critical:"var(--red)",offline:"var(--offline)",unknown:"var(--gray)"};
 const $=id=>document.getElementById(id);
 function dateLabel(value){return new Date(value+"T00:00:00Z").toLocaleDateString(undefined,{day:"numeric",month:"short",timeZone:"UTC"});}
 function render(data){
