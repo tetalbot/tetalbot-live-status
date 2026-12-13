@@ -1,94 +1,41 @@
 # TetalBot Live Status
 
-The public status page and its independent status collector for [tetalbot.online](https://tetalbot.online).
+The static public status interface for [tetalbot.online](https://tetalbot.online).
 
 ## Architecture
 
-This repository is public. It contains application code only, never the reporting token or other secrets.
+This repository contains the GitHub Pages website only. The monitoring logic, component probes, rolling 30-day history and status publishing run inside the TetalBot bot repository.
 
-- `index.html`: public status page.
-- `server.py`: HTTP service, private authenticated report endpoint, public read-only API, SQLite history.
-- The service runs independently of TetalBot. It detects a stopped bot through missing heartbeats.
-- The public API returns only component states, 30-day daily history, uptime and timestamps. It never returns logs, errors or diagnostic details.
+- `index.html`: static status interface.
+- Live data: `status.json` on the `live-status-data` branch of [tetalbot/TTBeta_1.3](https://github.com/tetalbot/TTBeta_1.3).
+- The bot publishes a compact JSON snapshot through the GitHub Git Database API. The data branch is force-updated with a parentless snapshot commit, so the monitoring process does not create an endless commit history.
+- GitHub Pages serves the interface. The browser reads the public JSON snapshot directly from raw.githubusercontent.com. No backend server, database host, second domain or client-side secret is required.
 
 ## Components
 
-The public order is fixed: Bot Status, Operational Status, Discord API, Gemini API, Database Status.
+The fixed display order is Bot Status, Operational Status, Discord API, Gemini API and Database Status.
 
-Each component has its own status. The overall banner reflects the worst current component without changing any individual component.
+Each component has an independent state. The overall banner reflects the worst current component without changing the others.
 
 - Operational: healthy.
 - Irrelevant: minor issue with no meaningful impact.
 - Bad: degraded or intermittent.
 - Critical: component is broken while the bot process is still running.
-- Offline: the TetalBot process itself is stopped. This is derived by the independent collector when heartbeats expire, not reported by an individual component.
+- Offline: the bot heartbeat has not been refreshed for more than 180 seconds.
+- No data: no component telemetry has been collected yet.
 
-Missing component observations are shown as No data, not Offline.
-
-Operational and Irrelevant count as available for uptime. Bad, Critical and Offline do not. Uptime is calculated from observed monitoring intervals; unobserved periods are excluded rather than falsely counted as healthy.
-
-## Run locally
-
-Python 3.11+:
-
-```bash
-python -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
-export STATUS_REPORT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
-python server.py
-```
-
-The service listens on `0.0.0.0:$PORT` (default 8080). Set `STATUS_REPORT_TOKEN` in the status host and in the bot host separately. Never commit it.
-
-## API
-
-- `GET /api/status`: public status snapshot.
-- `POST /internal/report`: authenticated report. Requires `Authorization: Bearer <token>`.
-- `GET /health`: service health check.
-
-Report body:
-
-```json
-{
-  "components": {
-    "bot": "operational",
-    "operational": "operational",
-    "discord": "operational",
-    "gemini": "bad",
-    "database": "operational"
-  }
-}
-```
-
-The bot field accepts Operational, Irrelevant, Bad or Critical. Offline is collector-owned and is set only when the bot heartbeat expires. Component fields accept Operational, Irrelevant, Bad, Critical or No data (`unknown`). A missing component observation is shown as No data, not Offline.
+Operational and Irrelevant count as available for uptime. Bad, Critical and Offline do not. The page shows daily history bars, uptime and monitoring coverage for the rolling 30-day window.
 
 ## Configuration
 
-- `STATUS_REPORT_TOKEN`: required secret used to authenticate bot reports.
-- `STATUS_DB_PATH`: persistent SQLite database path (default `./data/status.sqlite3`).
-- `STATUS_HEARTBEAT_TIMEOUT`: seconds without a report before Bot Status becomes Offline (default 180).
-- `PORT`: HTTP port (default 8080).
+Configure `STATUS_GITHUB_TOKEN` in the TetalBot hosting environment. It must be a GitHub token with Contents read/write permission for `tetalbot/TTBeta_1.3`. Keep it private and never put it in this public website repository or browser code.
 
-Mount persistent storage for the SQLite database in production. The status service must be deployed independently of the bot process. GitHub Pages alone cannot run this backend.
+Optional bot variables:
 
-## Deployment
+- `STATUS_GITHUB_REPOSITORY`: defaults to `tetalbot/TTBeta_1.3`.
+- `STATUS_GITHUB_BRANCH`: defaults to `live-status-data`.
+- `STATUS_GITHUB_PATH`: defaults to `status.json`.
+- `STATUS_REPORT_INTERVAL`: defaults to 60 seconds.
+- `STATUS_GEMINI_PROBE_INTERVAL`: defaults to 300 seconds.
 
-Deploy this repository to a Python-capable host, attach `tetalbot.online` to that service, and configure the environment variables above. Do not configure a second domain or expose the internal reporting token in frontend code.
-
-## Connect the bot
-
-In the TetalBot hosting environment, set:
-
-- `STATUS_REPORT_URL=https://tetalbot.online/internal/report`
-- `STATUS_REPORT_TOKEN=<the same secret configured on the status host>`
-- `STATUS_REPORT_INTERVAL=60`
-- `STATUS_GEMINI_PROBE_INTERVAL=300`
-
-The bot reports every 60 seconds. It measures Discord REST health with a lightweight user lookup, database health with `SELECT 1`, and Gemini service latency/failures through the shared Gemini key router. A small Gemini probe runs every five minutes so the service is still measured when the bot is quiet. The probe uses the existing key router and does not reveal key names or model assignments.
-
-Generate a long random token once and configure it as `STATUS_REPORT_TOKEN` in both hosting environments. Do not put it in this repository, frontend JavaScript, GitHub Actions source, or any public documentation.
-
-## Offline detection limitation
-
-Bot Status becomes Offline after 180 seconds without a heartbeat. This is the independent collector's process-liveness signal. A complete network failure between the bot host and the status host can look identical to a stopped process. To prove a FadeHosting Stop action separately from a network-path failure, the collector would need an authenticated FadeHosting instance-state integration. The public page does not expose this uncertainty as diagnostic text.
+The website considers Bot Status Offline when the published snapshot is older than 180 seconds. A network failure between the bot and GitHub can look like a stopped bot, because GitHub Pages cannot query the FadeHosting process state directly.
