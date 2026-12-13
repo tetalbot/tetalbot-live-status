@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111214">
+  <meta name="description" content="Live operational status for TetalBot services.">
+  <title>TetalBot Status</title>
+  <style>
+    :root{color-scheme:dark;--bg:#111214;--panel:#1a1c1f;--panel2:#202226;--line:#303238;--text:#f2f3f5;--muted:#a5a7ad;--green:#23a559;--yellow:#e0ad35;--orange:#e88735;--red:#e34b4b;--gray:#747780;--accent:#5865f2}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .wrap{width:min(900px,calc(100% - 32px));margin:54px auto 42px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:19px;letter-spacing:-.3px}
+    .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center;font-size:17px;font-weight:800}
+    .updated{font-size:12px;color:var(--muted)}
+    .banner{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 26px;margin-bottom:26px;display:flex;align-items:center;gap:15px;min-height:100px}
+    .banner-dot{width:13px;height:13px;border-radius:50%;background:var(--gray);flex:none;box-shadow:0 0 0 5px #74778020}
+    .banner h1{font-size:20px;line-height:1.3;margin:0 0 3px;font-weight:700}
+    .banner p{margin:0;color:var(--muted);font-size:13px}
+    .section-head{display:flex;align-items:center;justify-content:space-between;margin:28px 2px 12px}
+    .section-head h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#c5c6cb;margin:0;font-weight:700}
+    .range{font-size:12px;color:var(--muted)}
+    .components{display:grid;gap:10px}
+    .component{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+    .component-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+    .component-name{font-weight:650;font-size:15px}
+    .state{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--gray)}
+    .history{height:28px;display:flex;align-items:stretch;gap:3px}
+    .bar{flex:1;min-width:2px;border-radius:3px;background:#41434a;opacity:.95;position:relative}
+    .bar:hover{opacity:1;transform:scaleY(1.12)}
+    .bar.operational{background:var(--green)}.bar.irrelevant{background:var(--yellow)}.bar.bad{background:var(--orange)}.bar.critical{background:var(--red)}.bar.offline{background:#777b84}.bar.unknown{background:#36383e}
+    .stats{display:flex;justify-content:space-between;gap:12px;margin-top:12px;color:var(--muted);font-size:11px}
+    .stats strong{color:var(--text);font-size:12px;font-weight:650}
+    .legend{display:flex;flex-wrap:wrap;gap:15px;margin-top:22px;color:var(--muted);font-size:11px}
+    .legend span{display:inline-flex;align-items:center;gap:6px}
+    .legend i{width:7px;height:7px;border-radius:2px;display:inline-block}
+    footer{border-top:1px solid var(--line);margin-top:30px;padding-top:17px;display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+    .error{color:#f18a8a}
+    @media(max-width:560px){.wrap{margin-top:28px}.banner{padding:19px}.component{padding:16px}.stats{font-size:10px}.history{gap:2px;height:23px}header{align-items:flex-start;flex-direction:column;gap:6px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand"><div class="mark">T</div><span>TetalBot Status</span></div>
+      <div class="updated" id="updated">Checking services…</div>
+    </header>
+    <section class="banner" aria-live="polite">
+      <div class="banner-dot" id="overall-dot"></div>
+      <div><h1 id="overall-title">Loading current status</h1><p id="overall-description">Fetching the latest service report.</p></div>
+    </section>
+    <div class="section-head"><h2>Components</h2><span class="range" id="range">Past 30 days</span></div>
+    <section class="components" id="components" aria-live="polite">
+      <div class="component">Loading component status…</div>
+    </section>
+    <div class="legend" aria-label="Status legend">
+      <span><i style="background:var(--green)"></i>Operational</span>
+      <span><i style="background:var(--yellow)"></i>Irrelevant</span>
+      <span><i style="background:var(--orange)"></i>Bad</span>
+      <span><i style="background:var(--red)"></i>Critical</span>
+      <span><i style="background:#777b84"></i>Offline</span>
+      <span><i style="background:#36383e"></i>No data</span>
+    </div>
+    <footer><span>TetalBot service monitoring</span><span>Updates automatically every 60 seconds</span></footer>
+  </main>
+<script>
+const ORDER=[["bot","Bot Status"],["operational","Operational Status"],["discord","Discord API"],["gemini","Gemini API"],["database","Database Status"]];
+const LABELS={operational:"Operational",irrelevant:"Irrelevant",bad:"Bad",critical:"Critical",offline:"Offline"};
+const RANK={operational:0,irrelevant:1,bad:2,critical:3,offline:4};
+const COLORS={operational:"var(--green)",irrelevant:"var(--yellow)",bad:"var(--orange)",critical:"var(--red)",offline:"#777b84",unknown:"var(--gray)"};
+const $=id=>document.getElementById(id);
+function dateLabel(value){return new Date(value+"T00:00:00Z").toLocaleDateString(undefined,{day:"numeric",month:"short",timeZone:"UTC"});}
+function render(data){
+ const overall=data.overall||"offline";
+ $("overall-title").textContent=overall==="operational"?"All Systems Operational":overall==="irrelevant"?"Minor Service Issues":overall==="bad"?"Some Systems Degraded":overall==="critical"?"Major Service Disruption":"TetalBot Offline";
+ $("overall-description").textContent=overall==="operational"?"All monitored components are operating normally.":overall==="irrelevant"?"A minor issue has been detected. Core services remain available.":overall==="bad"?"One or more components are experiencing degraded performance.":overall==="critical"?"One or more components are currently unavailable.":"The TetalBot process is not responding.";
+ $("overall-dot").style.background=COLORS[overall]||COLORS.unknown;
+ $("overall-dot").style.boxShadow="0 0 0 5px "+(COLORS[overall]||COLORS.unknown).replace("var(--green)","#23a559").replace("var(--yellow)","#e0ad35").replace("var(--orange)","#e88735").replace("var(--red)","#e34b4b").replace("var(--gray)","#747780")+"20";
+ $("range").textContent=data.range?dateLabel(data.range.start)+" – "+dateLabel(data.range.end):"Past 30 days";
+ $("updated").textContent=data.updated_at?"Last report "+new Date(data.updated_at*1000).toLocaleTimeString():"Waiting for first report";
+ $("components").innerHTML="";
+ for(const [key,name] of ORDER){
+  const item=data.components[key]||{};
+  const status=item.status||"unknown";
+  const card=document.createElement("article");card.className="component";
+  const top=document.createElement("div");top.className="component-top";
+  const title=document.createElement("div");title.className="component-name";title.textContent=name;
+  const state=document.createElement("div");state.className="state";
+  const dot=document.createElement("i");dot.className="dot";dot.style.background=COLORS[status]||COLORS.unknown;
+  const label=document.createElement("span");label.textContent=item.label||(LABELS[status]||"No data");
+  state.append(dot,label);top.append(title,state);
+  const bars=document.createElement("div");bars.className="history";bars.setAttribute("aria-label","30-day status history for "+name);
+  (item.history||Array(30).fill(null)).forEach((value,index)=>{
+   const bar=document.createElement("span");bar.className="bar "+(value||"unknown");
+   const day=new Date(data.range.start+"T00:00:00Z");day.setUTCDate(day.getUTCDate()+index);
+   bar.title=day.toISOString().slice(0,10)+": "+(LABELS[value]||"No data");bars.append(bar);
+  });
+  const stats=document.createElement("div");stats.className="stats";
+  const up=document.createElement("span");up.innerHTML="Uptime <strong>"+(item.uptime==null?"—":item.uptime.toFixed(2)+"%")+"</strong>";
+  const coverage=document.createElement("span");coverage.textContent=item.coverage==null?"":("Monitoring coverage "+item.coverage.toFixed(1)+"%");
+  stats.append(up,coverage);card.append(top,bars,stats);$("components").append(card);
+ }
+}
+async function refresh(){
+ try{const response=await fetch("/api/status",{cache:"no-store"});if(!response.ok)throw new Error("Status API unavailable");render(await response.json());}
+ catch(error){$("overall-title").textContent="Status temporarily unavailable";$("overall-description").textContent="The status page could not retrieve a fresh report.";$("updated").textContent="Refresh failed";$("overall-dot").style.background=COLORS.critical;}
+}
+refresh();setInterval(refresh,60000);
+</script>
+</body>
+</html>
