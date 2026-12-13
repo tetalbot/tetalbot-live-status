@@ -76,7 +76,7 @@ class StatusServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_historical_bot_outage_is_recorded_after_recovery(self):
         now = server.now_ts()
-        with server.connect() as db:
+        with server.database() as db:
             for stamp in (now - 3600, now - 100):
                 db.execute(
                     """INSERT INTO reports
@@ -103,7 +103,7 @@ class StatusServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(data["components"]["gemini"]["uptime"])
 
     async def test_stale_heartbeat_only_marks_bot_offline(self):
-        with server.connect() as db:
+        with server.database() as db:
             old = server.now_ts() - 500
             db.execute(
                 """INSERT INTO reports
