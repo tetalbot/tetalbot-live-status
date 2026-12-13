@@ -71,7 +71,7 @@ const ORDER=[["bot","Bot Status"],["operational","Operational Status"],["discord
 const LABELS={operational:"Operational",irrelevant:"Irrelevant",bad:"Bad",critical:"Critical",offline:"Offline"};
 const RANK={operational:0,irrelevant:1,bad:2,critical:3,offline:4};
 const COLORS={operational:"var(--green)",irrelevant:"var(--yellow)",bad:"var(--orange)",critical:"var(--red)",offline:"var(--offline)",unknown:"var(--gray)"};
-const STATUS_URL="https://raw.githubusercontent.com/tetalbot/TTBeta_1.3/fix/agent-execution-and-claude-review/status.json";\nconst $=id=>document.getElementById(id);
+const STATUS_URL="https://raw.githubusercontent.com/tetalbot/TTBeta_1.3/live-status-data/status.json";\nconst $=id=>document.getElementById(id);
 function dateLabel(value){return new Date(value+"T00:00:00Z").toLocaleDateString(undefined,{day:"numeric",month:"short",timeZone:"UTC"});}
 function render(data){
  const overall=data.overall||"offline";
