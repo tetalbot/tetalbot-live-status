@@ -1,0 +1,77 @@
+# TetalBot Live Status
+
+The public status page and its independent status collector for [tetalbot.online](https://tetalbot.online).
+
+## Architecture
+
+This repository is public. It contains application code only, never the reporting token or other secrets.
+
+- `index.html`: public status page.
+- `server.py`: HTTP service, private authenticated report endpoint, public read-only API, SQLite history.
+- The service runs independently of TetalBot. It detects a stopped bot through missing heartbeats.
+- The public API returns only component states, 30-day daily history, uptime and timestamps. It never returns logs, errors or diagnostic details.
+
+## Components
+
+The public order is fixed: Bot Status, Operational Status, Discord API, Gemini API, Database Status.
+
+Each component has its own status. The overall banner reflects the worst current component without changing any individual component.
+
+- Operational: healthy.
+- Irrelevant: minor issue with no meaningful impact.
+- Bad: degraded or intermittent.
+- Critical: component is broken while the bot process is still running.
+- Offline: the TetalBot process itself is stopped. This is derived by the independent collector when heartbeats expire, not reported by an individual component.
+
+Missing component observations are shown as No data, not Offline.
+
+Operational and Irrelevant count as available for uptime. Bad, Critical and Offline do not. Uptime is calculated from observed monitoring intervals; unobserved periods are excluded rather than falsely counted as healthy.
+
+## Run locally
+
+Python 3.11+:
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+export STATUS_REPORT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+python server.py
+```
+
+The service listens on `0.0.0.0:$PORT` (default 8080). Set `STATUS_REPORT_TOKEN` in the status host and in the bot host separately. Never commit it.
+
+## API
+
+- `GET /api/status`: public status snapshot.
+- `POST /internal/report`: authenticated report. Requires `Authorization: Bearer <token>`.
+- `GET /health`: service health check.
+
+Report body:
+
+```json
+{
+  "components": {
+    "bot": "operational",
+    "operational": "operational",
+    "discord": "operational",
+    "gemini": "bad",
+    "database": "operational"
+  }
+}
+```
+
+The bot field accepts Operational, Irrelevant, Bad or Critical. Offline is collector-owned and is set only when the bot heartbeat expires. Component fields accept Operational, Irrelevant, Bad or Critical. A missing component observation is not silently converted to Offline.
+
+## Configuration
+
+- `STATUS_REPORT_TOKEN`: required secret used to authenticate bot reports.
+- `STATUS_DB_PATH`: persistent SQLite database path (default `./data/status.sqlite3`).
+- `STATUS_HEARTBEAT_TIMEOUT`: seconds without a report before Bot Status becomes Offline (default 180).
+- `PORT`: HTTP port (default 8080).
+
+Mount persistent storage for the SQLite database in production. The status service must be deployed independently of the bot process. GitHub Pages alone cannot run this backend.
+
+## Deployment
+
+Deploy this repository to a Python-capable host, attach `tetalbot.online` to that service, and configure the environment variables above. Do not configure a second domain or expose the internal reporting token in frontend code.
