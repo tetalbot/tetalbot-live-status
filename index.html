@@ -111,11 +111,12 @@ async function refresh(){
   const response=await fetch(STATUS_URL+"?t="+Date.now(),{cache:"no-store"});
   if(!response.ok)throw new Error("Status data unavailable");
   const data=await response.json();
-  if(data.updated_at&&Date.now()/1000-data.updated_at>180){
-   data.overall="offline";data.overall_label="Offline";
-   data.components.bot={...(data.components.bot||{}),status:"offline",label:"Offline"};
-  }
+  const reportAge=data.updated_at?Math.max(0,Date.now()/1000-data.updated_at):null;
   render(data);
+  if(reportAge!==null&&reportAge>180){
+   $("updated").textContent="Monitoring report delayed · Last report "+new Date(data.updated_at*1000).toLocaleTimeString();
+   $("updated").title="The latest report is older than 3 minutes. This does not prove that the bot process is offline.";
+  }
  }catch(error){
   $("overall-title").textContent="Status temporarily unavailable";
   $("overall-description").textContent="The status page could not retrieve a fresh report.";
