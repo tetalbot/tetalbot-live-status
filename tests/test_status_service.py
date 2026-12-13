@@ -73,6 +73,35 @@ class StatusServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(data["overall"], "bad")
         self.assertEqual(len(data["components"]["gemini"]["history"]), 30)
 
+
+    async def test_historical_bot_outage_is_recorded_after_recovery(self):
+        now = server.now_ts()
+        with server.connect() as db:
+            for stamp in (now - 3600, now - 100):
+                db.execute(
+                    """INSERT INTO reports
+                    (reported_at, bot, operational, discord, gemini, database_status)
+                    VALUES (?, 'operational', 'operational', 'operational', 'operational', 'operational')""",
+                    (stamp,),
+                )
+            latest = server.latest_report(db)
+            history = server.build_daily_history(db, now, latest)
+        self.assertEqual(history["bot"][-1], "offline")
+        self.assertEqual(history["gemini"][-1], "operational")
+
+    async def test_unknown_component_report_is_accepted_as_no_data(self):
+        headers = {"Authorization": "Bearer test-secret"}
+        payload = {"components": {
+            "bot": "operational", "operational": "operational", "discord": "operational",
+            "gemini": "unknown", "database": "operational",
+        }}
+        response = await self.client.post("/internal/report", json=payload, headers=headers)
+        self.assertEqual(response.status, 200)
+        public = await self.client.get("/api/status")
+        data = await public.json()
+        self.assertEqual(data["components"]["gemini"]["label"], "No data")
+        self.assertIsNone(data["components"]["gemini"]["uptime")
+
     async def test_stale_heartbeat_only_marks_bot_offline(self):
         with server.connect() as db:
             old = server.now_ts() - 500
