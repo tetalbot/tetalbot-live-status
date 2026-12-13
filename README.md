@@ -75,3 +75,16 @@ Mount persistent storage for the SQLite database in production. The status servi
 ## Deployment
 
 Deploy this repository to a Python-capable host, attach `tetalbot.online` to that service, and configure the environment variables above. Do not configure a second domain or expose the internal reporting token in frontend code.
+
+## Connect the bot
+
+In the TetalBot hosting environment, set:
+
+- `STATUS_REPORT_URL=https://tetalbot.online/internal/report`
+- `STATUS_REPORT_TOKEN=<the same secret configured on the status host>`
+- `STATUS_REPORT_INTERVAL=60`
+- `STATUS_GEMINI_PROBE_INTERVAL=300`
+
+The bot reports every 60 seconds. It measures Discord REST health with a lightweight user lookup, database health with `SELECT 1`, and Gemini service latency/failures through the shared Gemini key router. A small Gemini probe runs every five minutes so the service is still measured when the bot is quiet. The probe uses the existing key router and does not reveal key names or model assignments.
+
+Generate a long random token once and configure it as `STATUS_REPORT_TOKEN` in both hosting environments. Do not put it in this repository, frontend JavaScript, GitHub Actions source, or any public documentation.
