@@ -13,7 +13,7 @@
     .wrap{width:min(900px,calc(100% - 32px));margin:54px auto 42px}
     header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
     .brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:19px;letter-spacing:-.3px}
-    .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center;font-size:17px;font-weight:800}
+    .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center;overflow:hidden}.mark img{width:25px;height:28px;object-fit:contain;display:block}
     .updated{font-size:12px;color:var(--muted)}
     .banner{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 26px;margin-bottom:26px;display:flex;align-items:center;gap:15px;min-height:100px}
     .banner-dot{width:13px;height:13px;border-radius:50%;background:var(--gray);flex:none;box-shadow:0 0 0 5px #74778020}
@@ -45,7 +45,7 @@
 <body>
   <main class="wrap">
     <header>
-      <div class="brand"><div class="mark">T</div><span>TetalBot Status</span></div>
+      <div class="brand"><div class="mark"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NTYgNTEyIj48cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0gMjUsNTMgTCAxNSw1OCBMIDExLDYzIEwgMTEsMjQ1IEwgMTYsMjk1IEwgMjYsMzI3IEwgMzcsMzQ3IEwgNDksMzYzIEwgODIsMzk1IEwgMTIxLDQyNiBMIDIyMyw0OTkgTCAyMzEsNTAwIEwgMjk4LDQ1NCBMIDM3MywzOTYgTCA0MDgsMzYyIEwgNDI4LDMzMSBMIDQzNywzMDcgTCA0NDEsMjkwIEwgNDQ1LDI1NCBMIDQ0NSw2MiBMIDQ0Myw1OSBMIDQxNyw0NyBMIDM3MCwzMiBMIDMxNSwxOSBMIDI4MCwxMyBMIDI0OCwxMCBMIDE5NCwxMSBMIDE0MiwxOCBMIDgyLDMyIFogTSAyMjcsMTI1IEwgMjMyLDEyOSBMIDI1NiwxNzUgTCAyNTQsMTgwIEwgMjA4LDIzNiBMIDIwMiwyNDggTCAxOTUsMjc1IEwgMTk5LDI3NSBMIDIxNCwyNjQgTCAyNTUsMjI2IEwgMjYxLDIyMyBMIDI3MiwyMzMgTCAyOTMsMjYwIEwgMzA1LDI3MiBMIDM1OSwzMTIgTCAzNTksMzE2IEwgMzU1LDMxOCBMIDM0NiwzMTcgTCAyOTEsMzAyIEwgMjc0LDMwMiBMIDE0MiwzNzUgTCAxMzgsMzc1IEwgMTM1LDM3MyBMIDEzNSwzNjUgTCAxNDUsMzI0IEwgMTU0LDMwMyBMIDE2OSwyNzcgTCAxNjksMjc0IEwgMTY0LDI3NCBMIDE1NywyNzcgTCAxMjUsMjk3IEwgNzQsMzM2IEwgNjgsMzMyIEwgNTksMzE1IEwgNTgsMzA4IFogTSA0NSw4MiBMIDQ5LDc5IEwgNzYsNjkgTCAxMTMsNTggTCAxNTQsNDkgTCAxOTYsNDQgTCAyNTYsNDQgTCAzMDYsNTAgTCAzNjAsNjMgTCA0MDgsNzkgTCA0MTIsODMgTCA0MTMsMTExIEwgNDEyLDIyOSBMIDQxMCwyMzIgTCA0MDYsMjMzIEwgMzU4LDE4OCBMIDM0NiwxOTggTCAzNDEsMTk3IEwgMjMzLDgxIEwgMjI1LDg4IEwgMTczLDE0OSBMIDEwNiwyMjEgTCA2MCwyNjcgTCA0OSwyNzQgTCA0NywyNzIgTCA0NSwyNjIgTCA0NCwyMzgiLz48L3N2Zz4=" alt="TetalBot logo"></div><span>TetalBot Status</span></div>
       <div class="updated" id="updated">Checking services…</div>
     </header>
     <section class="banner" aria-live="polite">
