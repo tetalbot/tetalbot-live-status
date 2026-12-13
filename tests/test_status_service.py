@@ -100,7 +100,7 @@ class StatusServiceTests(unittest.IsolatedAsyncioTestCase):
         public = await self.client.get("/api/status")
         data = await public.json()
         self.assertEqual(data["components"]["gemini"]["label"], "No data")
-        self.assertIsNone(data["components"]["gemini"]["uptime")
+        self.assertIsNone(data["components"]["gemini"]["uptime"])
 
     async def test_stale_heartbeat_only_marks_bot_offline(self):
         with server.connect() as db:
