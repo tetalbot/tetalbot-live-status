@@ -61,7 +61,7 @@ Report body:
 }
 ```
 
-The bot field accepts Operational, Irrelevant, Bad or Critical. Offline is collector-owned and is set only when the bot heartbeat expires. Component fields accept Operational, Irrelevant, Bad or Critical. A missing component observation is shown as No data, not Offline. The bot reporter uses No data until it has enough observations.
+The bot field accepts Operational, Irrelevant, Bad or Critical. Offline is collector-owned and is set only when the bot heartbeat expires. Component fields accept Operational, Irrelevant, Bad, Critical or No data (`unknown`). A missing component observation is shown as No data, not Offline.
 
 ## Configuration
 
