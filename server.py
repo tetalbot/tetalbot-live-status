@@ -65,6 +65,7 @@ def database():
 
 def init_db() -> None:
     with database() as db:
+        db.execute("PRAGMA journal_mode=WAL")
         db.execute(
             """
             CREATE TABLE IF NOT EXISTS reports (
