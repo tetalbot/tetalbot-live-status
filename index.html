@@ -76,8 +76,8 @@ const $=id=>document.getElementById(id);
 function dateLabel(value){return new Date(value+"T00:00:00Z").toLocaleDateString(undefined,{day:"numeric",month:"short",timeZone:"UTC"});}
 function render(data){
  const overall=data.overall||"offline";
- $("overall-title").textContent=overall==="operational"?"All Systems Operational":overall==="irrelevant"?"Minor Service Issues":overall==="bad"?"Some Systems Degraded":overall==="critical"?"Major Service Disruption":"TetalBot Offline";
- $("overall-description").textContent=overall==="operational"?"All monitored components are operating normally.":overall==="irrelevant"?"A minor issue has been detected. Core services remain available.":overall==="bad"?"One or more components are experiencing degraded performance.":overall==="critical"?"One or more components are currently unavailable.":"The TetalBot process is not responding.";
+ $("overall-title").textContent=overall==="operational"?"All Systems Operational":overall==="irrelevant"?"Minor Service Issues":overall==="bad"?"Some Systems Degraded":overall==="critical"?"Major Service Disruption":overall==="offline"?"TetalBot Offline":"Waiting for first report";
+ $("overall-description").textContent=overall==="operational"?"All monitored components are operating normally.":overall==="irrelevant"?"A minor issue has been detected. Core services remain available.":overall==="bad"?"One or more components are experiencing degraded performance.":overall==="critical"?"One or more components are currently unavailable.":overall==="offline"?"The TetalBot process is not responding.":"No monitoring data has been published yet.";
  $("overall-dot").style.background=COLORS[overall]||COLORS.unknown;
  $("overall-dot").style.border=overall==="offline"?"1px solid #aeb0b6":"none";
  $("overall-dot").style.boxShadow="0 0 0 5px rgba(130,135,145,.12)";
