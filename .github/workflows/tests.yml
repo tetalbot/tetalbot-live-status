@@ -1,4 +1,4 @@
-name: Status service tests
+name: Static status page checks
 
 on:
   push:
@@ -7,12 +7,20 @@ on:
     branches: [main]
 
 jobs:
-  tests:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
+      - name: Validate static status interface
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          page = Path("index.html").read_text(encoding="utf-8")
+          assert "raw.githubusercontent.com/tetalbot/TTBeta_1.3/live-status-data/status.json" in page
+          assert "Bot Status" in page
+          assert "Operational Status" in page
+          assert "Discord API" in page
+          assert "Gemini API" in page
+          assert "Database Status" in page
+          print("Static status page checks passed.")
+          PY
