@@ -21,15 +21,17 @@ COLUMNS = {
     "database": "database_status",
 }
 LABELS = {
+    "unknown": "No data",
     "operational": "Operational",
     "irrelevant": "Irrelevant",
     "bad": "Bad",
     "critical": "Critical",
     "offline": "Offline",
 }
-RANK = {"operational": 0, "irrelevant": 1, "bad": 2, "critical": 3, "offline": 4}
+RANK = {"unknown": -1, "operational": 0, "irrelevant": 1, "bad": 2, "critical": 3, "offline": 4}
 AVAILABLE = {"operational", "irrelevant"}
 VALID_REPORTED = {"operational", "irrelevant", "bad", "critical"}
+VALID_COMPONENT = VALID_REPORTED | {"unknown"}
 HEARTBEAT_TIMEOUT = max(60, int(os.getenv("STATUS_HEARTBEAT_TIMEOUT", "180")))
 SAMPLE_VALIDITY = min(120, HEARTBEAT_TIMEOUT)
 DB_PATH = Path(os.getenv("STATUS_DB_PATH", "./data/status.sqlite3"))
@@ -76,7 +78,8 @@ def validate_report(payload: Any) -> dict[str, str]:
     clean: dict[str, str] = {}
     for component in COMPONENTS:
         status = values[component]
-        if not isinstance(status, str) or status not in VALID_REPORTED:
+        allowed = VALID_REPORTED if component == "bot" else VALID_COMPONENT
+        if not isinstance(status, str) or status not in allowed:
             raise web.HTTPBadRequest(text="Invalid report")
         clean[component] = status
     return clean
@@ -126,7 +129,10 @@ def build_daily_history(
             value = worst(day_data.get(name, []))
             if name == "bot" and latest is not None:
                 last_at = int(latest["reported_at"])
-                if now - last_at > HEARTBEAT_TIMEOUT and current_day == today:
+                offline_from = datetime.fromtimestamp(
+                    last_at + HEARTBEAT_TIMEOUT, timezone.utc
+                ).date()
+                if now - last_at > HEARTBEAT_TIMEOUT and current_day >= offline_from:
                     value = "offline" if value is None else worst([value, "offline"])
             history[name].append(value)
     return history
@@ -162,6 +168,8 @@ def calculate_uptime(
             if row["status"] in AVAILABLE:
                 available_seconds += healthy_duration
         else:
+            if row["status"] == "unknown":
+                continue
             measured_end = min(next_at, sample_at + SAMPLE_VALIDITY)
             duration = max(0, measured_end - sample_at)
             observed_seconds += duration
@@ -211,7 +219,7 @@ async def public_status(request: web.Request) -> web.Response:
     with connect() as db:
         latest = latest_report(db)
         if latest is None:
-            current = {name: None for name in COMPONENTS}
+            current = {name: "unknown" for name in COMPONENTS}
             current["bot"] = "offline"
             last_report = None
         else:
